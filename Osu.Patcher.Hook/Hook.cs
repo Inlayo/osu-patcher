@@ -141,11 +141,11 @@ public static class Hook
     private static bool IsStableReleaseStream(string? releaseStream) =>
         string.Equals(releaseStream, "Stable40", StringComparison.OrdinalIgnoreCase);
 
-    private static void ShowUnsupportedVersionWarning(string? lastVersion)
+    private static void ShowUnsupportedVersionWarning(string? releaseStream)
     {
-        var detectedStream = string.IsNullOrWhiteSpace(lastVersion)
+        var detectedStream = string.IsNullOrWhiteSpace(releaseStream)
             ? "unknown (could not read _ReleaseStream from osu!.cfg)"
-            : lastVersion;
+            : releaseStream;
         var message = $"Unsupported osu! release stream: {detectedStream}. Please use Stable40.";
 
         try
