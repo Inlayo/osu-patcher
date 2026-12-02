@@ -22,7 +22,7 @@ Using this on official Bancho servers WILL get you banned.
 
 <sup>Note: Relax refers to Relax *or* Autopilot</sup>
 
-Patches are applied only when `LastVersion` in `osu!.<Windows username>.cfg` is `b` followed only by numeric version components (for example, `b20250309.2`). Any non-numeric suffix such as `cuttingedge`, `beta`, or `dev` is rejected. When the version cannot be read, the injector invokes a warning-only hook entry point and skips patch initialization.
+Patches are applied only when `_ReleaseStream` in `osu!.cfg` is `Stable40`. Other or unreadable release streams are rejected, and the injector invokes a warning-only hook entry point without initializing patches.
 
 <!-- ### Other -->
 <!-- - Download from beatmap mirrors when offline -->

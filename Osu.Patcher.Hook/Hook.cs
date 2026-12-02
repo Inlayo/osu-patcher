@@ -30,22 +30,22 @@ public static class Hook
     public static int NotifyUnsupportedRelease(string _)
     {
         var osuDir = Path.GetDirectoryName(OsuAssembly.Assembly.Location)!;
-        ShowUnsupportedVersionWarning(GetLastVersion(osuDir));
+        ShowUnsupportedVersionWarning(GetReleaseStream(osuDir));
         return 0;
     }
 
     /// <summary>
-    ///     Full patch entry point. The injector calls this only for a Stable-formatted LastVersion.
+    ///     Full patch entry point. The injector calls this only for the Stable40 release stream.
     /// </summary>
     [UsedImplicitly]
     public static int Initialize(string _)
     {
         var osuDir = Path.GetDirectoryName(OsuAssembly.Assembly.Location)!;
-        var lastVersion = GetLastVersion(osuDir);
+        var releaseStream = GetReleaseStream(osuDir);
 
-        if (!IsStableVersion(lastVersion))
+        if (!IsStableReleaseStream(releaseStream))
         {
-            ShowUnsupportedVersionWarning(lastVersion);
+            ShowUnsupportedVersionWarning(releaseStream);
             return 0;
         }
 
@@ -114,9 +114,9 @@ public static class Hook
         return allPatchesApplied;
     }
 
-    private static string? GetLastVersion(string osuDir)
+    private static string? GetReleaseStream(string osuDir)
     {
-        var configPath = Path.Combine(osuDir, $"osu!.{Environment.UserName}.cfg");
+        var configPath = Path.Combine(osuDir, "osu!.cfg");
 
         try
         {
@@ -124,7 +124,7 @@ public static class Hook
             {
                 var separator = line.IndexOf('=');
                 if (separator < 0 ||
-                    !line.Substring(0, separator).Trim().Equals("LastVersion", StringComparison.OrdinalIgnoreCase))
+                    !line.Substring(0, separator).Trim().Equals("_ReleaseStream", StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 return line.Substring(separator + 1).Trim();
@@ -132,45 +132,21 @@ public static class Hook
         }
         catch
         {
-            // Fail closed if the installed osu! version cannot be verified.
+            // Fail closed if the osu! release stream cannot be verified.
         }
 
         return null;
     }
 
-    private static bool IsStableVersion(string? lastVersion) =>
-        IsStableVersionFormat(lastVersion);
-
-    private static bool IsStableVersionFormat(string? lastVersion)
-    {
-        if (lastVersion == null || lastVersion.Length < 2 || char.ToLowerInvariant(lastVersion[0]) != 'b')
-            return false;
-
-        var previousWasDigit = false;
-        for (var index = 1; index < lastVersion.Length; index++)
-        {
-            var character = lastVersion[index];
-            if (character >= '0' && character <= '9')
-            {
-                previousWasDigit = true;
-                continue;
-            }
-
-            if (character != '.' || !previousWasDigit || index == lastVersion.Length - 1)
-                return false;
-
-            previousWasDigit = false;
-        }
-
-        return previousWasDigit;
-    }
+    private static bool IsStableReleaseStream(string? releaseStream) =>
+        string.Equals(releaseStream, "Stable40", StringComparison.OrdinalIgnoreCase);
 
     private static void ShowUnsupportedVersionWarning(string? lastVersion)
     {
-        var detectedVersion = string.IsNullOrWhiteSpace(lastVersion)
-            ? "unknown (could not read LastVersion)"
+        var detectedStream = string.IsNullOrWhiteSpace(lastVersion)
+            ? "unknown (could not read _ReleaseStream from osu!.cfg)"
             : lastVersion;
-        var message = $"Unsupported osu! version: {detectedVersion}. Please use the Stable version of osu!.";
+        var message = $"Unsupported osu! release stream: {detectedStream}. Please use Stable40.";
 
         try
         {

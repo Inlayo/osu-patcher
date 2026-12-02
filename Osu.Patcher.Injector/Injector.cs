@@ -15,8 +15,8 @@ internal static class Injector
     {
         try
         {
-            var processId = GetOsuPid(out var lastVersion);
-            var entryPoint = IsStableVersion(lastVersion) ? "Initialize" : "NotifyUnsupportedRelease";
+            var processId = GetOsuPid(out var releaseStream);
+            var entryPoint = IsStableReleaseStream(releaseStream) ? "Initialize" : "NotifyUnsupportedRelease";
             using var proc = new InjectableProcess(processId);
             proc.Inject(ExtractHookAssembly(), "Osu.Patcher.Hook.Hook", entryPoint);
         }
@@ -64,34 +64,10 @@ internal static class Injector
 
     private sealed class UserFacingException(string message) : Exception(message);
 
-    private static bool IsStableVersion(string? lastVersion) =>
-        IsStableVersionFormat(lastVersion);
+    private static bool IsStableReleaseStream(string? releaseStream) =>
+        string.Equals(releaseStream, "Stable40", StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsStableVersionFormat(string? lastVersion)
-    {
-        if (lastVersion == null || lastVersion.Length < 2 || char.ToLowerInvariant(lastVersion[0]) != 'b')
-            return false;
-
-        var previousWasDigit = false;
-        for (var index = 1; index < lastVersion.Length; index++)
-        {
-            var character = lastVersion[index];
-            if (character >= '0' && character <= '9')
-            {
-                previousWasDigit = true;
-                continue;
-            }
-
-            if (character != '.' || !previousWasDigit || index == lastVersion.Length - 1)
-                return false;
-
-            previousWasDigit = false;
-        }
-
-        return previousWasDigit;
-    }
-
-    private static string? GetLastVersion(string? executablePath)
+    private static string? GetReleaseStream(string? executablePath)
     {
         if (string.IsNullOrWhiteSpace(executablePath))
             return null;
@@ -100,7 +76,7 @@ internal static class Injector
         if (string.IsNullOrWhiteSpace(osuDir))
             return null;
 
-        var configPath = Path.Combine(osuDir, $"osu!.{Environment.UserName}.cfg");
+        var configPath = Path.Combine(osuDir, "osu!.cfg");
 
         try
         {
@@ -108,7 +84,7 @@ internal static class Injector
             {
                 var separator = line.IndexOf('=');
                 if (separator < 0 ||
-                    !line.Substring(0, separator).Trim().Equals("LastVersion", StringComparison.OrdinalIgnoreCase))
+                    !line.Substring(0, separator).Trim().Equals("_ReleaseStream", StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 return line.Substring(separator + 1).Trim();
@@ -116,7 +92,7 @@ internal static class Injector
         }
         catch
         {
-            // Unknown versions are routed to the warning-only hook entry point.
+            // Unknown release streams are routed to the warning-only hook entry point.
         }
 
         return null;
@@ -127,9 +103,9 @@ internal static class Injector
     /// </summary>
     /// <returns>The process id of the first matching process.</returns>
     /// <exception cref="Exception">If found invalid osu! process or no process at all.</exception>
-    private static uint GetOsuPid(out string? lastVersion)
+    private static uint GetOsuPid(out string? releaseStream)
     {
-        lastVersion = null;
+        releaseStream = null;
         using var mgmt = new ManagementClass("Win32_Process");
         using var processes = mgmt.GetInstances();
 
@@ -147,7 +123,7 @@ internal static class Injector
                 throw new UserFacingException(
                     "osu! is connected to Bancho. Launch it with a custom -devserver and try again.");
 
-            lastVersion = GetLastVersion(process["ExecutablePath"] as string);
+            releaseStream = GetReleaseStream(process["ExecutablePath"] as string);
             return pid;
         }
 
